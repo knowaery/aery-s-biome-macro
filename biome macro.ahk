@@ -172,7 +172,7 @@ global webhookURL, biome, prevBiome, robloxLogsFileDir
     newestFile := ""
     Loop, Files, %robloxLogsFileDir%\*log, F 
     {
-        if (A_LoopFileTimeModified > newestTGime) {
+        if (A_LoopFileTimeModified > newestTime) {
             newestTime := A_LoopFileTimeModified
             newestFile := A_LoopFilePath
         }
