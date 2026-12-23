@@ -1,10 +1,12 @@
 #NoEnv
 #SingleInstance Force
 EnvGet, LocalAppData, LOCALAPPDATA
+EnvGet, TempDir, TEMP
+robloxLogsFile := LocalAppData "\Roblox\logs\*.log"
+robloxLogsFileDir := LocalAppData "\Roblox\logs"
 SetWorkingDir %A_ScriptDir%
-settingsFilePath := A_ScriptDir "\settings.ini"
-ROBLOX_LOGS := LocalAppData "\Roblox\logs\*.log"
-logDir := LocalAppData "\Roblox\logs"
+settingsFile := A_ScriptDir "\settings.ini"
+
 biome := ""
 prevBiome := "None"
 running := false
@@ -42,21 +44,21 @@ if (biomeData = "") {
     biomeData["THE RADIANT FOREST"] := {color: 9122490, thumbnail: "https://cdn.solsstattracker.com/biomes/THE%20RADIANT%20FOREST.png"}
 }
 
-subBiomes := ["SINGULARITY", "THE RADIANT FOREST"]
-rareBiomes := ["GLITCHED", "DREAMSPACE", "CYBERSPACE"]
+subBiomes := ["THE RADIANT FOREST", "SINGULARITY"]
+rareBiomes := ["GLITCHED", "DREAMSAPCE", "CYBERSPACE"]
 
-if (FileExist(settingsFilePath)) {
-    IniRead, tempWebhookURL, %settingsFilePath%, Macro, webhookURL
+if (FileExist(settingsFile)) {
+    IniRead, tempWebhookURL, %settingsFile%, Macro, webhookURL
     if (tempWebhookURL != "ERROR")
     {
         webhookURL := tempWebhookURL
     }
-    IniRead, tempPrivateServerLink, %settingsFilePath%, Macro, privateServerLink
+    IniRead, tempPrivateServerLink, %settingsFile%, Macro, privateServerLink
     if (tempPrivateServerLink != "ERROR")
     {
         privateServerLink := tempPrivateServerLink
     }
-    IniRead, tempDisplayRuntime, %settingsFilePath%, Macro, displayRuntime
+    IniRead, tempDisplayRuntime, %settingsFile%, Macro, displayRuntime
     if (tempDisplayRuntime != "ERROR")
     {
         displayRuntime := (tempDisplayRuntime = "true" || tempDisplayRuntime = 1)
@@ -67,7 +69,7 @@ Gui, Color, 0B0F1A
 Gui, Margin, 0, 0
 
 Gui, Font, s18 cFFAA00 Bold, Segoe UI
-Gui, Add, Text, x35 y14 w440 h36 BackgroundTrans vTitleText, aery's biome macro v1.3
+Gui, Add, Text, x35 y14 w440 h36 BackgroundTrans vTitleText, aery's biome macro v1.3.1
 
 Gui, Add, Progress, x20 y60 w440 h88 Background131A2B Disabled
 Gui, Font, s10 cWhite Bold, Segoe UI
@@ -99,10 +101,15 @@ Gui, Font, s10 cWhite Bold, Segoe UI
 Gui, Add, Progress, x20 y335 w170 h41 Center Background131A2B Disabled
 Gui, Add, Text, x25 y340 w160 h32 Center +0x200 Background131A2B gClearLogs, Clear Roblox Logs
 
+Gui, Font, s10 cWhite Bold, Segoe UI
+Gui, Add, Progress, x290 y335 w170 h41 Center Background131A2B Disabled
+Gui, Add, Text, x295 y340 w160 h32 Center +0x200 Background131A2B gTestWebhook, Test Webhook
+
 Gui, Font, s13 cWhite Bold, Segoe UI
 Gui, Add, Text, x20  y388 w140 h42 Center +0x200 Background00C26E gStartScript vStartBtn, ▶  Start
 Gui, Add, Text, x170 y388 w140 h42 Center +0x200 BackgroundE0A100 gPauseScript vPauseBtn, ⏸  Pause
 Gui, Add, Text, x320 y388 w140 h42 Center +0x200 Background3A2030 gStopScript vStopBtn Disabled, ■  Stop
+
 
 if (displayRuntime) {
     GuiControl,, DisplayRuntimeStatus, ON
@@ -112,24 +119,24 @@ if (displayRuntime) {
     GuiControl, +c0xFF4444, DisplayRuntimeStatus
 }
 
-Gui, Show, w480 h450, aery's biome macro v1.3
+Gui, Show, w480 h450, aery's biome macro v1.3.1
 GuiControl, Focus, StartBtn
 return
 
 GuiClose:
-GoSub, StopScript
+    GoSub, StopScript
 return
 
 UpdatePrivateServer:
     Gui, Submit, NoHide
-    privateServerLink := PrivateServerInput
-    IniWrite, %privateServerLink%, %settingsFilePath%, Macro, privateServerLink
+    privateServerLink := privateServerInput
+    IniWrite, %privateServerLink%, %settingsFile%, Macro, privateServerLink
 return
 
 UpdateWebhook:
-    Gui, Submit, nohide
+    Gui, Submit, NoHide
     webhookURL := WebhookInput
-    IniWrite, %webhookURL%, %settingsFilePath%, Macro, webhookURL
+    IniWrite, %webhookURL%, %settingsFile%, Macro, webhookURL
 return
 
 ToggleDisplayRuntime:
@@ -141,45 +148,44 @@ ToggleDisplayRuntime:
         GuiControl,, DisplayRuntimeStatus, OFF
         GuiControl, +c0xFF4444, DisplayRuntimeStatus
     }
-    IniWrite, % (displayRuntime ? "true" : "false"), %settingsFilePath%, Macro, displayRuntime
+    IniWrite, % (displayRuntime ? "true" : "false"), %settingsFile%, Macro, displayRuntime
 return
 
 ClearLogs:
-    EnvGet, TempDir, TEMP
     robloxCache := TempDir "\roblox"
     Process, Exist, RobloxCrashHandler.exe
     if (ErrorLevel) {
         Process, Close, RobloxCrashHandler.exe
     }
     sleep, 25
-    FileDelete, %logDir%\*.log
-    FileDelete, %ROBLOX_LOGS%
-    if FileExist(robloxCache) {
+    FileDelete, robloxLogsFile
+    FileDelete, robloxLogsFileDir
+    if (FileExist(robloxCache)) {
         FileRemoveDir, %robloxCache%, 1
     }
 return
 
 BiomeDetect:
-global webhookURL, biome, prevBiome, logDir
+global webhookURL, biome, prevBiome, robloxLogsFileDir
 
     newestTime := 0
     newestFile := ""
-    Loop, Files, %logDir%\*.log, F
+    Loop, Files, %robloxLogsFileDir%\*log, F 
     {
-        if (A_LoopFileTimeModified > newestTime) {
+        if (A_LoopFileTimeModified > newestTGime) {
             newestTime := A_LoopFileTimeModified
-            newestFile := A_LoopFileFullPath
+            newestFile := A_LoopFilePath
         }
     }
 
-    if !newestFile
+    if (!newestFile)
         return
 
     file := FileOpen(newestFile, "r")
     if !IsObject(file)
         return
 
-    size := file.Length
+    size := file.length
     chunkSize := 10240
     if (size > chunkSize)
         file.Seek(-chunkSize, 2)
@@ -188,12 +194,10 @@ global webhookURL, biome, prevBiome, logDir
 
     lines := StrSplit(content, "`n")
     regexLine := """state"":""((?:\\.|[^""])*)"".*?""largeImage"":\{""hoverText"":""((?:\\.|[^""])*)"""
-    Loop % lines.MaxIndex()
-    {
-        line := lines[lines.MaxIndex() - A_Index + 1]
-        if InStr(line, "[BloxstrapRPC]")
-        {
-            if RegExMatch(line, regexLine, m) {
+    Loop % lines.MaxIndex() {
+        lines := lines[lines.MaxIndex() - A_Index +1]
+        if InStr(line, "[BloxstrapRPC]") {
+            if (RegExMatch(line, regexLine, m)) {
                 state := m1
                 biome := m2
                 break
@@ -204,8 +208,7 @@ global webhookURL, biome, prevBiome, logDir
     if (biome && biome != "" && biome != prevBiome) {
         runTime := GetRuntime()
         runTimeDisplay := FormatRuntime(runTime)
-        ; end webhook
-        if ((prevBiome != "" && prevBiome != "Normal") && (biome != prevBiome)) {
+        if (prevbiome != && prevBiome != "NORMAL") {
             if (biomeData.HasKey(prevBiome)) {
                 endColor := biomeData[prevBiome].color
             } else {
@@ -228,8 +231,8 @@ global webhookURL, biome, prevBiome, logDir
             . "  {"
             . "    ""title"": ""<t:" endwebhookUnix ":F> (<t:" endwebhookUnix ":R>)"","
             . "    ""description"": """ enddescription ""","
-            . "    ""color"": " biomeColor ","
-            . "    ""footer"": {""text"": ""aery's biome macro | v1.3"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/files/img/aery.png""},"
+            . "    ""color"": " endColor ","
+            . "    ""footer"": {""text"": ""aery's biome macro | v1.3.1"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
             . "    ""timestamp"": """ endTimestamp """"
             . "  }"
             . "],"
@@ -242,9 +245,7 @@ global webhookURL, biome, prevBiome, logDir
             try endHttp.Send(endJson)
         }
 
-        
-        ; start webhook
-        if ((biome != "" || biome = "GLITCHED" || biome = "DREAMSPACE" || biome = "CYBERSPACE" || biome = "SINGULARITY") && biome != "NORMAL") {
+        if (biome != "" && biome != "NORMAL") {
             if (biomeData.HasKey(biome)) {
                 biomeColor    := biomeData[biome].color
                 thumbnail_url := biomeData[biome].thumbnail
@@ -259,7 +260,7 @@ global webhookURL, biome, prevBiome, logDir
             EnvSub, startwebhookUnix, 19700101000000, Seconds
 
 
-            if (running) && (biome = "GLITCHED" || biome = "DREAMSPACE" || biome = "CYBERSPACE") && (state != "In Main Menu") {
+            if (running) && (InArray(rareBiomes, biome)) && (state != "In Main Menu") {
                 content := "@everyone"
             } else if (running) && (InArray(subBiomes, biome) || InArray(rareBiomes, biome)) && (state = "In Main Menu") {
                 SetTimer, BiomeDetect, Off
@@ -285,12 +286,14 @@ global webhookURL, biome, prevBiome, logDir
             . "    ""description"": """ description ""","
             . "    ""color"": " biomeColor ","
             . "    ""thumbnail"": {""url"": """ thumbnail_url """},"
-            . "    ""footer"": {""text"": ""aery's biome macro | v1.3"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/files/img/aery.png""},"
+            . "    ""footer"": {""text"": ""aery's biome macro | v1.3.1"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
             . "    ""timestamp"": """ startTimestamp """"
             . "  }"
             . "],"
             . """content"": """ content """"
             . "}"
+
+
             if (running) {
                 try http := ComObjCreate("WinHttp.WinHttpRequest.5.1")
                 try http.Open("POST", webhookURL, false)
@@ -324,45 +327,8 @@ StartMacroWebhook() {
     . """title"": """ title ""","
     . """color"": " color ","
     . """footer"": {"
-    . """text"": ""aery's biome macro | v1.3"","
-    . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/files/img/aery.png"""
-    . "},"
-    . """timestamp"": """ timestamp """"
-    . "}]"
-    . "}"
-
-    try http := ComObjCreate("WinHttp.WinHttpRequest.5.1")
-    try http.Open("POST", webhookURL, false)
-    try http.SetRequestHeader("Content-Type", "application/json")
-    try http.Send(json)
-}
-
-PauseMacroWebhook() {
-    global webhookURL, displayRuntime, runTimeTick
-    if (!InStr(webhookURL, "discord"))
-        return
-
-    endMacroTime := A_NowUTC
-    timestamp := SubStr(endMacroTime,1,4) "-" SubStr(endMacroTime,5,2) "-" SubStr(endMacroTime,7,2) "T" SubStr(endMacroTime,9,2) ":" SubStr(endMacroTime,11,2) ":" SubStr(endMacroTime,13,2) ".000Z"
-    content := ""
-    color := 16632664
-
-    if (displayRuntime) {
-        totalRuntime := FormatRuntime(GetRuntime())
-        description := "> Current " totalRuntime "  "
-    } else {
-        description := ""
-    }
-
-    json := "{"
-    . """content"": """ content ""","
-    . """embeds"": [{"
-    . """title"": "":yellow_circle: Macro Paused!"","
-    . """description"": """ description ""","
-    . """color"": " color ","
-    . """footer"": {"
-    . """text"": ""aery's biome macro | v1.3"","
-    . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/files/img/aery.png"""
+    . """text"": ""aery's biome macro | v1.3.1"","
+    . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
     . "}]"
@@ -398,8 +364,45 @@ StopMacroWebhook() {
     . """description"": """ description ""","
     . """color"": " color ","
     . """footer"": {"
-    . """text"": ""aery's biome macro | v1.3"","
-    . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/files/img/aery.png"""
+    . """text"": ""aery's biome macro | v1.3.1"","
+    . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
+    . "},"
+    . """timestamp"": """ timestamp """"
+    . "}]"
+    . "}"
+
+    try http := ComObjCreate("WinHttp.WinHttpRequest.5.1")
+    try http.Open("POST", webhookURL, false)
+    try http.SetRequestHeader("Content-Type", "application/json")
+    try http.Send(json)
+}
+
+PauseMacroWebhook() {
+    global webhookURL, displayRuntime, runTimeTick
+    if (!InStr(webhookURL, "discord"))
+        return
+
+    endMacroTime := A_NowUTC
+    timestamp := SubStr(endMacroTime,1,4) "-" SubStr(endMacroTime,5,2) "-" SubStr(endMacroTime,7,2) "T" SubStr(endMacroTime,9,2) ":" SubStr(endMacroTime,11,2) ":" SubStr(endMacroTime,13,2) ".000Z"
+    content := ""
+    color := 16632664
+
+    if (displayRuntime) {
+        totalRuntime := FormatRuntime(GetRuntime())
+        description := "> Current " totalRuntime "  "
+    } else {
+        description := ""
+    }
+
+    json := "{"
+    . """content"": """ content ""","
+    . """embeds"": [{"
+    . """title"": "":yellow_circle: Macro Paused!"","
+    . """description"": """ description ""","
+    . """color"": " color ","
+    . """footer"": {"
+    . """text"": ""aery's biome macro | v1.3.1"","
+    . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
     . "}]"
@@ -428,8 +431,8 @@ if (running)
     GuiControl, Disable, StartBtn
     GuiControl, Enable, StopBtn
     GuiControl, Enable, PauseBtn
-    GuiControl,, TitleText, aery's biome macro v1.3 (running)
-    WinSetTitle, aery's biome macro v1.3, , aery's biome macro v1.3 (running)
+    GuiControl,, TitleText, aery's biome macro v1.3.1 (running)
+    WinSetTitle, aery's biome macro v1.3.1, , aery's biome macro v1.3.1 (running)
     GuiControl, Focus, StopBtn
     paused := false
 return
@@ -445,19 +448,52 @@ if (!running)
     PauseMacroWebhook()
     GuiControl, Enable, StartBtn
     GuiControl, Disable, PauseBtn
-    GuiControl,, TitleText, aery's biome macro v1.3 (paused)
-    WinSetTitle, aery's biome macro v1.3 (running), , aery's biome macro v1.3 (paused)
+    GuiControl,, TitleText, aery's biome macro v1.3.1 (paused)
+    WinSetTitle, aery's biome macro v1.3.1 (running), , aery's biome macro v1.3.1 (paused)
 return
 
 StopScript:
-    if (running || paused) {
-        running := false
-        paused := false
-        SetTimer, BiomeDetect, Off
-        StopMacroWebhook()
-    }
+if (!running || !pausedTick)
+    ExitApp
+
+    running := false
+    SetTimer, BiomeDetect, Off
+    StopMacroWebhook()
     ExitApp
 return
+
+TestWebhook:
+    global webhookURL, displayRuntime, runTimeTick
+    if (!InStr(webhookURL, "discord"))
+        return
+
+    endMacroTime := A_NowUTC
+    timestamp := SubStr(endMacroTime,1,4) "-" SubStr(endMacroTime,5,2) "-" SubStr(endMacroTime,7,2) "T" SubStr(endMacroTime,9,2) ":" SubStr(endMacroTime,11,2) ":" SubStr(endMacroTime,13,2) ".000Z"
+    content := ""
+    color := 16027660
+
+    description := ":tools: **This is a test Webhook.**"
+
+    json := "{"
+    . """content"": """ content ""","
+    . """embeds"": [{"
+    . """title"": ""Webhook Test"","
+    . """description"": """ description ""","
+    . """color"": " color ","
+    . """footer"": {"
+    . """text"": ""aery's biome macro | v1.3.1"","
+    . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
+    . "},"
+    . """timestamp"": """ timestamp """"
+    . "}]"
+    . "}"
+
+    http := ComObjCreate("WinHttp.WinHttpRequest.5.1")
+    http.Open("POST", webhookURL, false)
+    http.SetRequestHeader("Content-Type", "application/json")
+    http.Send(json)
+return
+
 
 FormatRuntime(runTime) {
     h := runTime // 3600
