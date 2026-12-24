@@ -152,15 +152,16 @@ ToggleDisplayRuntime:
 return
 
 ClearLogs:
+    EnvGet, TempDir, TEMP
     robloxCache := TempDir "\roblox"
     Process, Exist, RobloxCrashHandler.exe
     if (ErrorLevel) {
         Process, Close, RobloxCrashHandler.exe
     }
     sleep, 25
-    FileDelete, robloxLogsFile
-    FileDelete, robloxLogsFileDir
-    if (FileExist(robloxCache)) {
+    FileDelete, %robloxLogsFileDir%\*.log
+    FileDelete, %robloxLogsFile%
+    if FileExist(robloxCache) {
         FileRemoveDir, %robloxCache%, 1
     }
 return
@@ -170,22 +171,22 @@ global webhookURL, biome, prevBiome, robloxLogsFileDir
 
     newestTime := 0
     newestFile := ""
-    Loop, Files, %robloxLogsFileDir%\*log, F 
+    Loop, Files, %robloxLogsFileDir%\*.log, F
     {
         if (A_LoopFileTimeModified > newestTime) {
             newestTime := A_LoopFileTimeModified
-            newestFile := A_LoopFilePath
+            newestFile := A_LoopFileFullPath
         }
     }
 
-    if (!newestFile)
+    if !newestFile
         return
 
     file := FileOpen(newestFile, "r")
     if !IsObject(file)
         return
 
-    size := file.length
+    size := file.Length
     chunkSize := 10240
     if (size > chunkSize)
         file.Seek(-chunkSize, 2)
@@ -194,10 +195,12 @@ global webhookURL, biome, prevBiome, robloxLogsFileDir
 
     lines := StrSplit(content, "`n")
     regexLine := """state"":""((?:\\.|[^""])*)"".*?""largeImage"":\{""hoverText"":""((?:\\.|[^""])*)"""
-    Loop % lines.MaxIndex() {
-        lines := lines[lines.MaxIndex() - A_Index +1]
-        if InStr(line, "[BloxstrapRPC]") {
-            if (RegExMatch(line, regexLine, m)) {
+    Loop % lines.MaxIndex()
+    {
+        line := lines[lines.MaxIndex() - A_Index + 1]
+        if InStr(line, "[BloxstrapRPC]")
+        {
+            if RegExMatch(line, regexLine, m) {
                 state := m1
                 biome := m2
                 break
