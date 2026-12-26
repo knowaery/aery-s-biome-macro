@@ -211,7 +211,7 @@ global webhookURL, biome, prevBiome, robloxLogsFileDir
     if (biome && biome != "" && biome != prevBiome) {
         runTime := GetRuntime()
         runTimeDisplay := FormatRuntime(runTime)
-        if (prevbiome != && prevBiome != "NORMAL") {
+        if (prevbiome != "" && prevBiome != "NORMAL" && prevBiome != "None") {
             if (biomeData.HasKey(prevBiome)) {
                 endColor := biomeData[prevBiome].color
             } else {
@@ -226,7 +226,7 @@ global webhookURL, biome, prevBiome, robloxLogsFileDir
             if (displayRuntime) {
                 enddescription := "> ### Biome Ended - " prevBiome "\n> " runTimeDisplay " " 
             } else {
-                    enddescription := "> ### Biome Ended - " prevBiome " "
+                enddescription := "> ### Biome Ended - " prevBiome " "
             }
 
             endJson := "{"
