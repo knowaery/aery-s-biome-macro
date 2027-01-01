@@ -40,12 +40,12 @@ if (biomeData = "") {
     biomeData["PUMPKIN MOON"] := {color: 14912571,  thumbnail: "https://cdn.solsstattracker.com/biomes/PUMPKIN%20MOON.png"}
     biomeData["BLOOD RAIN"]   := {color: 12847366,  thumbnail: "https://cdn.solsstattracker.com/biomes/BLOOD%20RAIN.png"}
     biomeData["INCINERATOR"]  := {color: 10373176,  thumbnail: "https://cdn.solsstattracker.com/biomes/INCINERATOR.png"}
-    biomeData["LOST FOREST"]  := {color : 671781,   thumbnail: "https://cdn.solsstattracker.com/biomes/LOST%20FOREST.png"}
+    biomeData["LOST FOREST"]  := {color: 671781,    thumbnail: "https://cdn.solsstattracker.com/biomes/LOST%20FOREST.png"}
     biomeData["THE RADIANT FOREST"] := {color: 9122490, thumbnail: "https://cdn.solsstattracker.com/biomes/THE%20RADIANT%20FOREST.png"}
 }
 
 subBiomes := ["THE RADIANT FOREST", "SINGULARITY"]
-rareBiomes := ["GLITCHED", "DREAMSAPCE", "CYBERSPACE"]
+rareBiomes := ["GLITCHED", "DREAMSPACE", "CYBERSPACE"]
 
 if (FileExist(settingsFile)) {
     IniRead, tempWebhookURL, %settingsFile%, Macro, webhookURL
@@ -90,7 +90,7 @@ Gui, Add, Text, x35 y224 w410 h16 BackgroundTrans, Paste your Discord Webhook UR
 Gui, Add, Progress, x20 y260 w440 h66 Background131A2B Disabled
 Gui, Font, s10 cWhite Bold, Segoe UI
 Gui, Add, Text, x35 y270 w120 h20 BackgroundTrans, Show Runtime
-Gui, Font, s10 c0xFF4444  Bold, Segoe UI
+Gui, Font, s10 c0xFF4444 Bold, Segoe UI
 Gui, Add, Text, x140 y270 w60 h20 BackgroundTrans vDisplayRuntimeStatus, OFF
 Gui, Font, s8 c8892A6 Normal, Segoe UI
 Gui, Add, Text, x35 y294 w310 h26 BackgroundTrans, Displays your macro's runtime through biome webhooks.
@@ -129,7 +129,7 @@ return
 
 UpdatePrivateServer:
     Gui, Submit, NoHide
-    privateServerLink := privateServerInput
+    privateServerLink := PrivateServerInput
     IniWrite, %privateServerLink%, %settingsFile%, Macro, privateServerLink
 return
 
@@ -211,7 +211,7 @@ global webhookURL, biome, prevBiome, robloxLogsFileDir
     if (biome && biome != "" && biome != prevBiome) {
         runTime := GetRuntime()
         runTimeDisplay := FormatRuntime(runTime)
-        if (prevbiome != "" && prevBiome != "NORMAL" && prevBiome != "None") {
+        if (prevBiome != "" && prevBiome != "NORMAL" && prevBiome != "None") {
             if (biomeData.HasKey(prevBiome)) {
                 endColor := biomeData[prevBiome].color
             } else {
@@ -224,7 +224,7 @@ global webhookURL, biome, prevBiome, robloxLogsFileDir
             EnvSub, endwebhookUnix, 19700101000000, Seconds
 
             if (displayRuntime) {
-                enddescription := "> ### Biome Ended - " prevBiome "\n> " runTimeDisplay " " 
+                enddescription := "> ### Biome Ended - " prevBiome "\n> " runTimeDisplay " "
             } else {
                 enddescription := "> ### Biome Ended - " prevBiome " "
             }
@@ -344,7 +344,7 @@ StartMacroWebhook() {
 }
 
 StopMacroWebhook() {
-    global webhookURL, displayRuntime, runTimeTick
+    global webhookURL, displayRuntime, runTimeTick, runTime
     if (!InStr(webhookURL, "discord"))
         return
 
@@ -456,12 +456,12 @@ if (!running)
 return
 
 StopScript:
-if (!running || !pausedTick)
-    ExitApp
-
-    running := false
     SetTimer, BiomeDetect, Off
-    StopMacroWebhook()
+    if (running || paused || runTimeTick) {
+        running := false
+        paused := false
+        StopMacroWebhook()
+    }
     ExitApp
 return
 
